@@ -46,9 +46,9 @@ jobs:
           $stage = Join-Path $env:RUNNER_TEMP 'viewer-stage'
           $appStage = Join-Path $stage 'Osplay'
           $nativeBin = Join-Path $repo 'windows\build\release\bin'
-          $runtimeVersion = '10.0.16'
+          $minimumRuntimeVersion = [version]'10.0.16'
           dotnet publish windows/app/Osplay.App/Osplay.App.csproj -c Release -r win-x64 `
-            --self-contained true "-p:RuntimeFrameworkVersion=$runtimeVersion" "-p:OsplayNativeBin=$nativeBin" -o $appStage
+            --self-contained true "-p:OsplayNativeBin=$nativeBin" -o $appStage
           foreach ($file in @('Osplay.exe', 'OsplayEngine.dll')) {
             if (-not (Test-Path -LiteralPath (Join-Path $appStage $file) -PathType Leaf)) {
               throw "The published app has no $file"
@@ -60,8 +60,9 @@ jobs:
           $libraries = (Get-Content -LiteralPath (Join-Path $appStage 'Osplay.deps.json') -Raw |
             ConvertFrom-Json -AsHashtable).libraries
           foreach ($pack in @('Microsoft.NETCore.App.Runtime', 'Microsoft.WindowsDesktop.App.Runtime')) {
-            if (-not $libraries.ContainsKey("runtimepack.$pack.win-x64/$runtimeVersion")) {
-              throw "The viewer must bundle $pack $runtimeVersion"
+            $bundled = @($libraries.Keys | Where-Object { $_ -like "runtimepack.$pack.win-x64/*" })
+            if ($bundled.Count -ne 1 -or [version]($bundled[0].Split('/')[-1]) -lt $minimumRuntimeVersion) {
+              throw "The viewer must bundle $pack $minimumRuntimeVersion or later. Found: $bundled"
             }
           }
 
