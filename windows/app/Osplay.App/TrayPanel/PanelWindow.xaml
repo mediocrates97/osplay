@@ -67,7 +67,7 @@
     <ui:InfoBar Margin="{StaticResource Osplay.Thickness.SectionGap}" Severity="Warning" IsClosable="False"
                 Title="{x:Static res:Strings.HealthTitle}"
                 Message="{Binding Connection.HostProblemMessage}"
-                IsOpen="{Binding Connection.HasHostProblem, Mode=OneWay}" />
+                IsOpen="{Binding Connection.ShowHostWarning, Mode=OneWay}" />
     <StackPanel Visibility="{Binding Updates.IsUpdateAvailable, Converter={StaticResource Osplay.Converter.BooleanToVisibility}}">
       <ui:InfoBar Margin="{StaticResource Osplay.Thickness.SectionGap}" Severity="Informational" IsClosable="False"
                   Message="{Binding Updates.AvailableVersionMessage}" IsOpen="True" />
@@ -79,6 +79,7 @@
     <StackPanel Margin="{StaticResource Osplay.Thickness.SectionGap}" IsEnabled="{Binding Connection.IsEngineAvailable}">
       <Button Style="{StaticResource Osplay.Button.SharingRole}" Command="{Binding Connection.SetModeCommand}"
               CommandParameter="{x:Static connection:ConnectionMode.Sharing}"
+              Visibility="{Binding Connection.CanOfferHosting, Converter={StaticResource Osplay.Converter.BooleanToVisibility}}"
               AutomationProperties.Name="{x:Static res:Strings.RoleSharingTitle}">
         <DockPanel>
           <ui:SymbolIcon DockPanel.Dock="Left" Symbol="DesktopArrowRight24" Margin="{StaticResource Osplay.Thickness.IconGap}"

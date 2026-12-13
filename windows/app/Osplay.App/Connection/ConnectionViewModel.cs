@@ -152,7 +152,8 @@ public sealed partial class ConnectionViewModel : ObservableObject, IDisposable
 
     /// <summary>Why this PC cannot share its screen right now, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasHostProblem), nameof(HostProblemMessage), nameof(HealthStatusText))]
+    [NotifyPropertyChangedFor(nameof(HasHostProblem), nameof(HostProblemMessage), nameof(HealthStatusText),
+        nameof(CanOfferHosting), nameof(ShowHostWarning))]
     private HostHealth? _hostProblem;
 
     /// <summary>Whether a connected network is marked Public; reported in diagnostics only.</summary>
@@ -184,6 +185,18 @@ public sealed partial class ConnectionViewModel : ObservableObject, IDisposable
     }
 
     public bool HasHostProblem => HostProblem is not null;
+
+    public bool CanOfferHosting => HostProblem is not HostHealth.HelperMissing;
+
+    public bool ShowHostWarning => HasHostProblem && CanOfferHosting;
+
+    partial void OnHostProblemChanged(HostHealth? value)
+    {
+        if (IsViewing && IsStreaming)
+        {
+            CanSwapRoles = CanOfferHosting && _pendingSwap is null;
+        }
+    }
 
     public string HostProblemMessage => HostProblem switch
     {
@@ -295,6 +308,10 @@ public sealed partial class ConnectionViewModel : ObservableObject, IDisposable
         IsBusy = true;
         try
         {
+            if (target == ConnectionMode.Sharing && !CanOfferHosting)
+            {
+                return;
+            }
             await StopAllAsync().ConfigureAwait(true);
             Mode = target;
             ErrorMessage = null;
@@ -1108,7 +1125,7 @@ public sealed partial class ConnectionViewModel : ObservableObject, IDisposable
             case SessionState.Streaming:
                 Status = Format(Localization.Strings.ConnectionStatusConnected, PeerName(session));
                 IsStreaming = true;
-                CanSwapRoles = _pendingSwap is null;
+                CanSwapRoles = CanOfferHosting && _pendingSwap is null;
                 RegisterStatsHotkey();
                 _ = RefreshPeersAsync();
                 break;

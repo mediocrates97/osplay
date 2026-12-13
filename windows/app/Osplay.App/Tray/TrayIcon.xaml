@@ -25,6 +25,7 @@
         <MenuItem Header="{x:Static res:Strings.RoleSharingTitle}" IsCheckable="False"
                   IsChecked="{Binding Connection.IsSharing, Mode=OneWay}"
                   IsEnabled="{Binding Connection.IsEngineAvailable}"
+                  Visibility="{Binding Connection.CanOfferHosting, Converter={StaticResource Osplay.Converter.BooleanToVisibility}}"
                   Command="{Binding Connection.SetModeCommand}"
                   CommandParameter="{x:Static connection:ConnectionMode.Sharing}" />
         <MenuItem Header="{x:Static res:Strings.RoleViewingTitle}" IsCheckable="False"
