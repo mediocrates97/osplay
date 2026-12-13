@@ -1,0 +1,92 @@
+name: Windows viewer package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [personal]
+    paths:
+      - core/**
+      - windows/**
+      - scripts/windows/**
+      - packaging/**
+      - .github/workflows/viewer-package.yml
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: windows/app/global.json
+
+      - name: Build and test the native code
+        working-directory: windows
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          . ../scripts/windows/Enter-DevShell.ps1
+          cmake --preset release
+          cmake --build --preset release
+          ctest --preset release
+
+      - name: Publish and zip the viewer
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $repo = $env:GITHUB_WORKSPACE
+          $stage = Join-Path $env:RUNNER_TEMP 'viewer-stage'
+          $appStage = Join-Path $stage 'Osplay'
+          $nativeBin = Join-Path $repo 'windows\build\release\bin'
+          dotnet publish windows/app/Osplay.App/Osplay.App.csproj -c Release -r win-x64 `
+            --self-contained true "-p:OsplayNativeBin=$nativeBin" -o $appStage
+          foreach ($file in @('Osplay.exe', 'OsplayEngine.dll')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $appStage $file) -PathType Leaf)) {
+              throw "The published app has no $file"
+            }
+          }
+          $unexpected = Get-ChildItem -LiteralPath $appStage -Recurse -File |
+            Where-Object { $_.Name -eq 'OsplayHelper.exe' -or $_.Extension -in '.sys', '.inf', '.msi' }
+          if ($unexpected) { throw 'The viewer app must not include services or drivers.' }
+
+          $licenseStage = New-Item -ItemType Directory -Path (Join-Path $stage 'Licenses')
+          $dotnetRoot = Split-Path (Get-Command dotnet).Source
+          $licenses = [ordered]@{
+            'LICENSE.txt'                  = Join-Path $repo 'LICENSE'
+            'Monocypher-LICENSE.txt'       = Join-Path $repo 'core\third_party\monocypher\LICENCE.md'
+            'Asio-LICENSE.txt'             = Join-Path $repo 'core\third_party\asio\LICENSE_1_0.txt'
+            'Opus-LICENSE.txt'             = Join-Path $repo 'core\third_party\opus\COPYING'
+            'dotnet-LICENSE.txt'           = Join-Path $dotnetRoot 'LICENSE.txt'
+            'dotnet-ThirdPartyNotices.txt' = Join-Path $dotnetRoot 'ThirdPartyNotices.txt'
+          }
+          foreach ($entry in $licenses.GetEnumerator()) {
+            Copy-Item -LiteralPath $entry.Value -Destination (Join-Path $licenseStage.FullName $entry.Key)
+          }
+          $packageFiles = @(
+            'Install-Viewer.cmd', 'Install-Viewer.ps1', 'Uninstall-Viewer.cmd', 'Uninstall-Viewer.ps1',
+            'Viewer-Firewall.ps1', 'Collect-Diagnostics.cmd', 'Collect-Diagnostics.ps1', 'README-HP.txt'
+          )
+          foreach ($file in $packageFiles) {
+            Copy-Item -LiteralPath (Join-Path $repo "packaging\$file") -Destination $stage
+          }
+
+          $output = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'viewer-output')
+          $zipName = "Osplay-Viewer-win-x64-$($env:GITHUB_SHA.Substring(0, 7)).zip"
+          $zip = Join-Path $output.FullName $zipName
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath "$zip.sha256" -Value "$hash  $zipName" -Encoding ascii
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: osplay-viewer-win-x64
+          path: ${{ runner.temp }}/viewer-output/
+          if-no-files-found: error
