@@ -80,7 +80,7 @@ final class AppSettings {
         swapHotkey = Self.load(Hotkey.self, from: defaults, forKey: Key.swapHotkey) ?? Tunables.Viewer.swapHotkey
         statsHotkey = Self.load(Hotkey.self, from: defaults, forKey: Key.statsHotkey) ?? Tunables.Viewer.statsHotkey
         showsStatsOverlay = defaults.bool(forKey: Key.statsOverlay)
-        checksForUpdates = defaults.object(forKey: Key.checksForUpdates) as? Bool ?? true
+        checksForUpdates = defaults.object(forKey: Key.checksForUpdates) as? Bool ?? false
         lastUpdateCheck = defaults.object(forKey: Key.lastUpdateCheck) as? Date
         hasCompletedOnboarding = defaults.bool(forKey: Key.onboarding)
         playsSound = defaults.object(forKey: Key.playsSound) as? Bool ?? true

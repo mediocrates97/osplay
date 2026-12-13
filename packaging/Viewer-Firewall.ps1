@@ -13,7 +13,8 @@ function Set-ViewerFirewallRule {
             if ($LASTEXITCODE -ne 0) { throw 'Could not remove the Osplay Viewer firewall rule.' }
         }
         if ($ProgramPath) {
-            $arguments = @('name=Osplay Viewer', 'dir=in', 'action=allow', 'enable=yes', 'profile=any', "program=$ProgramPath")
+            $arguments = @('name=Osplay Viewer', 'dir=in', 'action=allow', 'enable=yes', 'profile=private',
+                'remoteip=localsubnet', "program=$ProgramPath")
             & $netsh advfirewall firewall add rule @arguments | Out-Host
             if ($LASTEXITCODE -ne 0) { throw 'Could not add the Osplay Viewer firewall rule.' }
         }

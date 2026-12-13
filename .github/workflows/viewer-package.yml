@@ -46,8 +46,9 @@ jobs:
           $stage = Join-Path $env:RUNNER_TEMP 'viewer-stage'
           $appStage = Join-Path $stage 'Osplay'
           $nativeBin = Join-Path $repo 'windows\build\release\bin'
+          $runtimeVersion = '10.0.16'
           dotnet publish windows/app/Osplay.App/Osplay.App.csproj -c Release -r win-x64 `
-            --self-contained true "-p:OsplayNativeBin=$nativeBin" -o $appStage
+            --self-contained true "-p:RuntimeFrameworkVersion=$runtimeVersion" "-p:OsplayNativeBin=$nativeBin" -o $appStage
           foreach ($file in @('Osplay.exe', 'OsplayEngine.dll')) {
             if (-not (Test-Path -LiteralPath (Join-Path $appStage $file) -PathType Leaf)) {
               throw "The published app has no $file"
@@ -56,6 +57,13 @@ jobs:
           $unexpected = Get-ChildItem -LiteralPath $appStage -Recurse -File |
             Where-Object { $_.Name -eq 'OsplayHelper.exe' -or $_.Extension -in '.sys', '.inf', '.msi' }
           if ($unexpected) { throw 'The viewer app must not include services or drivers.' }
+          $libraries = (Get-Content -LiteralPath (Join-Path $appStage 'Osplay.deps.json') -Raw |
+            ConvertFrom-Json -AsHashtable).libraries
+          foreach ($pack in @('Microsoft.NETCore.App.Runtime', 'Microsoft.WindowsDesktop.App.Runtime')) {
+            if (-not $libraries.ContainsKey("runtimepack.$pack.win-x64/$runtimeVersion")) {
+              throw "The viewer must bundle $pack $runtimeVersion"
+            }
+          }
 
           $licenseStage = New-Item -ItemType Directory -Path (Join-Path $stage 'Licenses')
           $dotnetRoot = Split-Path (Get-Command dotnet).Source

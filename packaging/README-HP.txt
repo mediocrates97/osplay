@@ -3,7 +3,8 @@ Osplay Viewer for the HP
 1. On the HP, press Windows+R, run winver and check for Windows 10 version
    22H2, OS build 19045. Stop and report the version if the build is older.
 2. Plug in the HP and join the same home network as the Mac. Use 5 GHz Wi-Fi
-   if available.
+   if available. In Windows network settings, mark this trusted home network
+   Private so the viewer's inbound firewall rule applies.
 3. Download the ZIP and the matching .zip.sha256 file from Releases at
    https://github.com/mediocrates97/osplay/releases. In PowerShell, run
    Get-FileHash against the downloaded ZIP and compare the SHA-256

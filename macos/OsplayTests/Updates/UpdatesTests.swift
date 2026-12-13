@@ -77,10 +77,10 @@ struct UpdatesViewModelTests {
             page: try #require(URL(string: "https://github.com/akinalpfdn/osplay/releases/tag/v0.2.0")))
     }
 
-    @Test("Checking is on by default and runs when it is due")
+    @Test("Checking runs when it is enabled and due")
     func dailyCheck() async throws {
         let settings = try settings()
-        #expect(settings.checksForUpdates)
+        settings.checksForUpdates = true
         let checker = FakeUpdateChecker(answer: .available(try update()))
         let updates = UpdatesViewModel(
             settings: settings, checker: checker, currentVersion: try #require(ReleaseVersion("0.1.0")),
@@ -96,18 +96,19 @@ struct UpdatesViewModelTests {
     @Test("No automatic check when it is off or ran within a day")
     func notDue() async throws {
         let settings = try settings()
+        #expect(!settings.checksForUpdates)
         let checker = FakeUpdateChecker(answer: .upToDate)
         let updates = UpdatesViewModel(
             settings: settings, checker: checker, currentVersion: try #require(ReleaseVersion("0.1.0")),
             now: { [now] in now })
 
-        settings.lastUpdateCheck = now.addingTimeInterval(-60 * 60)
         await updates.checkIfDue()
-        settings.checksForUpdates = false
-        settings.lastUpdateCheck = nil
+        settings.checksForUpdates = true
+        settings.lastUpdateCheck = now.addingTimeInterval(-60 * 60)
         await updates.checkIfDue()
 
         #expect(checker.checks == 0)
+        settings.checksForUpdates = false
         await updates.checkNow()
         #expect(checker.checks == 1, "Check Now works even with the daily check off")
         #expect(updates.result == .upToDate)

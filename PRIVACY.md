@@ -12,9 +12,9 @@ Osplay does not collect, store or share any personal data.
 - **What stays on the device.** Each device keeps its own key, the names of the devices you paired
   with and your settings, in the system's secure storage (Keychain on Apple devices, protected storage
   on Windows and Android). Removing a paired device or uninstalling Osplay deletes them.
-- **Update check.** The Mac and Windows apps ask GitHub once a day whether a newer version exists,
-  unless you turn this off in Settings. The request carries no personal data. The iPad and Apple TV
-  apps do not make it.
+- **Update check.** The Mac and Windows apps contact GitHub when you check manually or turn on the
+  daily check in Settings. The request includes the Osplay version, and GitHub can see the connection's
+  public IP address. The iPad and Apple TV apps do not perform these checks.
 
 Osplay is open source; the code that does all of this is in this repository.
 
@@ -34,9 +34,9 @@ Osplay hiçbir kişisel veriyi toplamaz, saklamaz ya da paylaşmaz.
 - **Cihazda kalanlar.** Her cihaz kendi anahtarını, eşleştiğin cihazların adlarını ve ayarlarını
   sistemin güvenli deposunda tutar (Apple cihazlarında Anahtar Zinciri, Windows ve Android'de korunan
   depolama). Eşleşmiş bir cihazı kaldırmak ya da Osplay'i silmek bunları da siler.
-- **Güncelleme denetimi.** Mac ve Windows uygulamaları, Ayarlar'dan kapatılmadıkça günde bir kez
-  GitHub'a yeni sürüm olup olmadığını sorar. Bu istek kişisel veri taşımaz. iPad ve Apple TV
-  uygulamaları bu isteği yapmaz.
+- **Güncelleme denetimi.** Mac ve Windows uygulamaları, elle güncelleme denetimi yaptığınızda veya
+  Ayarlar'dan günlük denetimi açtığınızda GitHub'a bağlanır. İstek Osplay sürümünü içerir ve GitHub
+  bağlantının genel IP adresini görebilir. iPad ve Apple TV uygulamaları bu denetimleri yapmaz.
 
 Osplay açık kaynaktır; bunların hepsini yapan kod bu depodadır.
 

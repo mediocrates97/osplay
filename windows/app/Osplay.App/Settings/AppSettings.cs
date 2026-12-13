@@ -38,7 +38,7 @@ public sealed partial class AppSettings : ObservableObject
     private bool _showsStatsOverlay;
 
     [ObservableProperty]
-    private bool _checksForUpdates = true;
+    private bool _checksForUpdates;
 
     [ObservableProperty]
     private DateTimeOffset? _lastUpdateCheck;
