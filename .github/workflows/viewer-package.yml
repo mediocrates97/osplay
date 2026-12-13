@@ -30,6 +30,10 @@ jobs:
         with:
           global-json-file: windows/app/global.json
 
+      - name: Verify the selected Windows SDK
+        working-directory: windows/app
+        run: dotnet --version
+
       - name: Build and test the native code
         working-directory: windows
         run: |
@@ -40,6 +44,7 @@ jobs:
           ctest --preset release
 
       - name: Publish and zip the viewer
+        working-directory: windows/app
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $repo = $env:GITHUB_WORKSPACE
@@ -47,7 +52,7 @@ jobs:
           $appStage = Join-Path $stage 'Osplay'
           $nativeBin = Join-Path $repo 'windows\build\release\bin'
           $minimumRuntimeVersion = [version]'10.0.16'
-          dotnet publish windows/app/Osplay.App/Osplay.App.csproj -c Release -r win-x64 `
+          dotnet publish Osplay.App/Osplay.App.csproj -c Release -r win-x64 `
             --self-contained true "-p:OsplayNativeBin=$nativeBin" -o $appStage
           foreach ($file in @('Osplay.exe', 'OsplayEngine.dll')) {
             if (-not (Test-Path -LiteralPath (Join-Path $appStage $file) -PathType Leaf)) {
